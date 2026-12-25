@@ -266,35 +266,60 @@ const EMAIL_LABELS = {
     action: "Today's Action", writtenBy: 'Written by',
     footer1: "You're receiving this email because you subscribed to Heavenlife Network devotionals.",
     footer2: 'To unsubscribe, please contact us.', subject: 'Daily Devotional',
-    scripture: 'Scripture'
+    scripture: 'Scripture',
+    viewPage: 'View page',
+    welcomeSubject: 'Welcome to Heavenlife Network Devotionals',
+    welcomeLine1: 'Thank you for subscribing! You will now receive each new devotional directly in your inbox — right on your phone.',
+    welcomeLine2: 'God bless you,',
+    ministryName: 'Heavenlife Network International Ministry'
   },
   sw: {
     heading: 'Devotional Yako ya Maisha', reflection: 'Ufafanuzi', royal: 'Azimio la Kifalme',
     action: 'Hatua ya Leo', writtenBy: 'Imeandikwa na',
     footer1: 'Unapata barua pepe hii kwa sababu umejiandikisha kwenye devotional za Heavenlife Network.',
     footer2: 'Kuitoa kwenye orodha, tafadhali wasiliana nasi.', subject: 'Devotional ya Kila Siku',
-    scripture: 'Andiko'
+    scripture: 'Andiko',
+    viewPage: 'Tazama ukurasa',
+    welcomeSubject: 'Karibu kwenye Devotional za Heavenlife Network',
+    welcomeLine1: 'Asante kwa kujiandikisha! Utapokea kila devotional mpya moja kwa moja kwenye kikasha chako — simu yako ya mkononi.',
+    welcomeLine2: 'Mungu akubariki,',
+    ministryName: 'Heavenlife Network International Ministry'
   },
   es: {
     heading: 'Tu Devocional Life-Leaf', reflection: 'Reflexión', royal: 'Una Declaración Real',
     action: 'Acción de Hoy', writtenBy: 'Escrito por',
     footer1: 'Recibes este correo porque te suscribiste a las devocionales de Heavenlife Network.',
     footer2: 'Para darte de baja, contáctanos.', subject: 'Devocional Diario',
-    scripture: 'Escritura'
+    scripture: 'Escritura',
+    viewPage: 'Ver página',
+    welcomeSubject: 'Bienvenido a las Devocionales de Heavenlife Network',
+    welcomeLine1: '¡Gracias por suscribirte! Ahora recibirás cada nuevo devocional directamente en tu bandeja de entrada — en tu teléfono.',
+    welcomeLine2: 'Dios te bendiga,',
+    ministryName: 'Heavenlife Network International Ministry'
   },
   ar: {
     heading: 'تأملك اليومي لايف-ليف', reflection: 'التأمل', royal: 'إعلان ملكي',
     action: 'إجراء اليوم', writtenBy: 'من تأليف',
     footer1: 'تصلك هذه الرسالة لأنك اشتركت في التأملات اليومية الخاصة بشبكة Heavenlife.',
     footer2: 'لإلغاء الاشتراك، يرجى التواصل معنا.', subject: 'تأملك اليومي',
-    scripture: 'العدد'
+    scripture: 'العدد',
+    viewPage: 'عرض الصفحة',
+    welcomeSubject: 'مرحباً بك في تأملات Heavenlife Network',
+    welcomeLine1: 'شكراً لاشتراكك! ستتلقى كل تأمل جديد مباشرة في بريدك الوارد — على هاتفك.',
+    welcomeLine2: 'باركك الله،',
+    ministryName: 'Heavenlife Network International Ministry'
   },
   fr: {
     heading: 'Votre Dévotionnel Life-Leaf', reflection: 'Réflexion', royal: 'Une Déclaration Royale',
     action: "Action du Jour", writtenBy: 'Écrit par',
     footer1: "Vous recevez cet e-mail car vous êtes abonné aux dévotionnels de Heavenlife Network.",
     footer2: 'Pour vous désabonner, veuillez nous contacter.', subject: 'Dévotionnel Quotidien',
-    scripture: 'Écriture'
+    scripture: 'Écriture',
+    viewPage: 'Voir la page',
+    welcomeSubject: 'Bienvenue dans les Dévotionnels Heavenlife Network',
+    welcomeLine1: 'Merci pour votre inscription ! Vous recevrez désormais chaque nouveau dévotionnel directement dans votre boîte de réception — sur votre téléphone.',
+    welcomeLine2: 'Que Dieu vous bénisse,',
+    ministryName: 'Heavenlife Network International Ministry'
   }
 }
 
@@ -331,6 +356,10 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
           <p style="color: #856404; margin: 0;">${safe(action)}</p>
         </div>
 
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${apiBaseUrl}/devotional" style="display: inline-block; background: #667eea; color: #ffffff; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-weight: bold;">${safe(labels.viewPage)}</a>
+        </div>
+
         <p style="color: #999; font-size: 12px; margin: 30px 0 0 0; text-align: center;">
           ${safe(labels.writtenBy)} ${safe(author)}
         </p>
@@ -361,6 +390,8 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
     '',
     `${labels.writtenBy} ${author}`,
     '',
+    `${labels.viewPage}: ${apiBaseUrl}/devotional`,
+    '',
     labels.footer1
   ].join('\n')
 
@@ -369,20 +400,23 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
 
 const sendWelcomeEmail = async (subscription) => {
   if (usingPlaceholderCredentials) return
+  const lang = SUPPORTED_EMAIL_LOCALES.includes(subscription.language) ? subscription.language : 'en'
+  const labels = EMAIL_LABELS[lang]
+  const dir = lang === 'ar' ? 'rtl' : 'ltr'
   try {
     await transporter.sendMail({
       from: EMAIL_FROM,
       to: subscription.email,
-      subject: 'Welcome to Heavenlife Network Devotionals',
-      text: 'Thank you for subscribing! You will now receive a devotional by email every time a new one is published.\n\nHeavenlife Network International Ministry',
+      subject: labels.welcomeSubject,
+      text: `${labels.welcomeLine1}\n\n${labels.welcomeLine2}\n${labels.ministryName}`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div dir="${dir}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-            <h1 style="color: white; margin: 0; font-size: 24px;">Welcome to Heavenlife Network!</h1>
+            <h1 style="color: white; margin: 0; font-size: 24px;">${escapeHtml(labels.welcomeSubject)}</h1>
           </div>
           <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-            <p style="color: #555; line-height: 1.6;">Thank you for subscribing! You will now receive each new devotional directly in your inbox — right on your phone.</p>
-            <p style="color: #555; line-height: 1.6;">God bless you,<br/>Heavenlife Network International Ministry</p>
+            <p style="color: #555; line-height: 1.6;">${escapeHtml(labels.welcomeLine1)}</p>
+            <p style="color: #555; line-height: 1.6;">${escapeHtml(labels.welcomeLine2)}<br/>${escapeHtml(labels.ministryName)}</p>
           </div>
         </div>
       `
