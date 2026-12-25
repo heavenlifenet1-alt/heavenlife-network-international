@@ -1428,6 +1428,20 @@ app.put('/api/giving/settings', (req, res) => {
 })
 
 // Analytics API
+
+// Temporary diagnostic: which DB backend/env the function is actually using
+app.get('/api/debug/db', (req, res) => {
+  const url = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || ''
+  let host = null
+  try { host = new URL(url).hostname } catch {}
+  res.json({
+    hasDatabaseUrl: Boolean(url),
+    dbHost: host,
+    vercel: Boolean(process.env.VERCEL),
+    envKeys: Object.keys(process.env).filter((k) => /DATABASE|MYSQL|POSTGRES|PRISMA/i.test(k))
+  })
+})
+
 // Classify a visit's traffic source from utm_source (preferred) or referrer host.
 // Social apps (WhatsApp, Instagram, TikTok...) often strip the referrer,
 // so utm_source is the reliable signal when present.
