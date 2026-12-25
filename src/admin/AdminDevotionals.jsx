@@ -34,9 +34,21 @@ const AdminDevotionals = () => {
   })
   const [isSending, setIsSending] = useState(false)
 
+  // Devotional content lives in translations.<locale>; top-level fields may be
+  // empty. Resolve display values: top-level -> English -> first non-empty locale.
+  const getDevotionalField = (devotional, field) => {
+    if (devotional?.[field]) return devotional[field]
+    const translations = devotional?.translations || {}
+    if (translations.en?.[field]) return translations.en[field]
+    for (const locale of Object.keys(translations)) {
+      if (translations[locale]?.[field]) return translations[locale][field]
+    }
+    return ''
+  }
+
   const filteredDevotionals = devotionals.filter(devotional => {
-    const matchesSearch = devotional.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         devotional.author.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesSearch = getDevotionalField(devotional, 'title').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         getDevotionalField(devotional, 'author').toLowerCase().includes(searchTerm.toLowerCase())
     const matchesFilter = filterStatus === 'all' || devotional.status === filterStatus
     return matchesSearch && matchesFilter
   })
@@ -51,12 +63,25 @@ const AdminDevotionals = () => {
     if (isSending) return
     setIsSending(true)
     try {
+      // Content lives in translations.<locale>; resolve to the values the
+      // public page would show (English fallback) for the email payload.
+      const resolveField = (field) =>
+        devotional[field] || devotional.translations?.en?.[field] || ''
       const response = await fetch(apiUrl('/api/send-devotional'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(devotional)
+        body: JSON.stringify({
+          title: resolveField('title'),
+          scripture: resolveField('scripture'),
+          scriptureText: resolveField('scriptureText'),
+          reflection: resolveField('reflection'),
+          prayer: resolveField('prayer'),
+          action: resolveField('action'),
+          author: resolveField('author'),
+          date: devotional.date
+        })
       })
 
       const result = await response.json()
@@ -342,7 +367,7 @@ const AdminDevotionals = () => {
                           Day {index + 1}
                         </span>
                       </div>
-                      <p className="text-white font-medium">{devotional.title}</p>
+                      <p className="text-white font-medium">{getDevotionalField(devotional, 'title')}</p>
                       <p className="text-gray-400 text-sm">{devotional.date}</p>
                     </div>
                     <div className="flex items-center space-x-1">
@@ -387,7 +412,7 @@ const AdminDevotionals = () => {
               .map((devotional) => (
                 <div key={devotional.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
                   <div className="flex-1">
-                    <p className="text-white font-medium">{devotional.title}</p>
+                    <p className="text-white font-medium">{getDevotionalField(devotional, 'title')}</p>
                     <p className="text-gray-400 text-sm">{devotional.date}</p>
                   </div>
                   <button
@@ -451,7 +476,7 @@ const AdminDevotionals = () => {
               {filteredDevotionals.map((devotional) => (
                 <tr key={devotional.id} className="hover:bg-white/5 transition-colors">
                   <td className="px-6 py-4">
-                    <span className="text-white font-medium">{devotional.title}</span>
+                    <span className="text-white font-medium">{getDevotionalField(devotional, 'title')}</span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-2 text-gray-300">
@@ -459,8 +484,8 @@ const AdminDevotionals = () => {
                       <span>{devotional.date}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-300">{devotional.scripture}</td>
-                  <td className="px-6 py-4 text-gray-300">{devotional.author}</td>
+                  <td className="px-6 py-4 text-gray-300">{getDevotionalField(devotional, 'scripture')}</td>
+                  <td className="px-6 py-4 text-gray-300">{getDevotionalField(devotional, 'author')}</td>
                   <td className="px-6 py-4">
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                       devotional.status === 'published' 
