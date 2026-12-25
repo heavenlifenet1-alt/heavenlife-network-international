@@ -209,12 +209,13 @@ const Devotional = () => {
 
               {/* Image */}
               {currentDevotional.image && (
-                <div className="mb-6">
+                <div className="relative mb-6 overflow-hidden rounded-xl border border-heaven-gold/20">
                   <img
                     src={currentDevotional.image}
                     alt={getLocalizedValue(currentDevotional, 'title', currentDevotional.title)}
-                    className="w-full h-64 sm:h-80 object-cover rounded-xl border border-heaven-gold/20"
+                    className="w-full h-64 sm:h-80 object-cover"
                   />
+                  <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#0a1628] to-transparent pointer-events-none" />
                 </div>
               )}
 
