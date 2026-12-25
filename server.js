@@ -104,6 +104,96 @@ const upload = multer({
 app.use(cors())
 app.use(express.json({ limit: '10mb' }))
 
+// ---------- Serverless state sync ----------
+// Each function instance caches DB state in memory. Reload it when stale so
+// edits made through other instances become visible within ~3 seconds
+// instead of waiting for a cold start.
+const STATE_SYNC_TTL_MS = Number(process.env.STATE_SYNC_TTL_MS || 3000)
+let lastStateSync = 0
+let stateSyncPromise = null
+
+const syncStateFromDb = async () => {
+  if (Date.now() - lastStateSync < STATE_SYNC_TTL_MS) return
+  if (stateSyncPromise) return stateSyncPromise
+
+  stateSyncPromise = (async () => {
+    const [
+      subs, br, mem, apps, visits, dons, devs, files, plats, feats,
+      about, dlSettings, plan, giving, home, analytics
+    ] = await Promise.all([
+      loadCollection(SUBSCRIPTIONS_FILE).catch(() => null),
+      loadCollection(BRANCHES_FILE).catch(() => null),
+      loadCollection(MEMBERS_FILE).catch(() => null),
+      loadCollection(MEMBER_APPLICATIONS_FILE).catch(() => null),
+      loadCollection(VISIT_REQUESTS_FILE).catch(() => null),
+      loadCollection(DONATIONS_FILE).catch(() => null),
+      loadCollection(DEVOTIONALS_FILE).catch(() => null),
+      loadCollection(DOWNLOAD_FILES_FILE).catch(() => null),
+      loadCollection(DOWNLOAD_PLATFORMS_FILE).catch(() => null),
+      loadCollection(DOWNLOAD_FEATURES_FILE).catch(() => null),
+      loadSetting(ABOUT_SETTINGS_FILE).catch(() => null),
+      loadSetting(DOWNLOAD_SETTINGS_FILE).catch(() => null),
+      loadSetting(READING_PLAN_FILE).catch(() => null),
+      loadSetting(GIVING_SETTINGS_FILE).catch(() => null),
+      loadSetting(HOME_SETTINGS_FILE).catch(() => null),
+      loadSetting(ANALYTICS_FILE).catch(() => null)
+    ])
+
+    if (subs) subscriptions = subs
+    if (br) branches = br
+    if (mem) members = mem
+    if (apps) memberApplications = apps
+    if (visits) visitRequests = visits
+    if (dons) donations = dons
+    if (devs) devotionals = devs
+    if (files) downloadFiles = files
+    if (plats && plats.length > 0) platforms = plats.map(normalizePlatform)
+    if (feats && feats.length > 0) features = feats.map(normalizeFeature)
+    if (about) aboutSettings = normalizeAboutSettings({ ...defaultAboutSettings, ...about })
+    if (dlSettings) downloadSettings = normalizeDownloadSettings(dlSettings)
+    if (plan) readingPlan = normalizeReadingPlan(plan)
+    if (giving) givingSettings = normalizeGivingSettings(giving)
+    if (home) {
+      homeSettings = {
+        ...defaultHomeSettings,
+        ...home,
+        heroImages: Array.isArray(home.heroImages) ? home.heroImages : []
+      }
+    }
+    if (analytics) {
+      const data = analytics
+      if (data.pagePopularity) {
+        Object.keys(data.pagePopularity).forEach((page) => {
+          if (data.pagePopularity[page].uniqueVisitors) {
+            data.pagePopularity[page].uniqueVisitors = new Set(
+              Array.isArray(data.pagePopularity[page].uniqueVisitors)
+                ? data.pagePopularity[page].uniqueVisitors
+                : Object.keys(data.pagePopularity[page].uniqueVisitors)
+            )
+          }
+        })
+      }
+      if (!Array.isArray(data.searchTerms)) data.searchTerms = []
+      analyticsData = data
+    }
+
+    lastStateSync = Date.now()
+  })().finally(() => { stateSyncPromise = null })
+
+  return stateSyncPromise
+}
+
+app.use(async (req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    try {
+      await syncStateFromDb()
+    } catch (error) {
+      console.error('State sync failed:', error.message)
+    }
+  }
+  next()
+})
+
 // Serve runtime uploads first (newly uploaded images go here, not into dist/)
 app.use('/uploads', express.static(UPLOADS_DIR, { fallthrough: true }))
 
