@@ -140,7 +140,7 @@ const Devotional = () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email: subscriptionEmail })
+        body: JSON.stringify({ email: subscriptionEmail, language: getCurrentLocale() })
       })
 
       const result = await response.json()

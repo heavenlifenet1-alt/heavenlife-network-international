@@ -63,25 +63,14 @@ const AdminDevotionals = () => {
     if (isSending) return
     setIsSending(true)
     try {
-      // Content lives in translations.<locale>; resolve to the values the
-      // public page would show (English fallback) for the email payload.
-      const resolveField = (field) =>
-        devotional[field] || devotional.translations?.en?.[field] || ''
+      // Send the full devotional incl. translations — the server resolves
+      // each subscriber's preferred language from translations.<locale>.
       const response = await fetch(apiUrl('/api/send-devotional'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          title: resolveField('title'),
-          scripture: resolveField('scripture'),
-          scriptureText: resolveField('scriptureText'),
-          reflection: resolveField('reflection'),
-          prayer: resolveField('prayer'),
-          action: resolveField('action'),
-          author: resolveField('author'),
-          date: devotional.date
-        })
+        body: JSON.stringify(devotional)
       })
 
       const result = await response.json()

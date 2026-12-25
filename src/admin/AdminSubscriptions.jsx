@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Mail, Calendar, Search, X, Eye, RefreshCw, Send } from 'lucide-react'
+import { Mail, Calendar, Search, X, Eye, RefreshCw, Send, Languages } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { apiUrl } from '../utils/api'
 
@@ -9,6 +9,38 @@ const AdminSubscriptions = () => {
   const [selectedSubscription, setSelectedSubscription] = useState(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [testingEmail, setTestingEmail] = useState(null)
+  const [savingLanguage, setSavingLanguage] = useState(null)
+
+  const LANGUAGE_OPTIONS = [
+    { code: 'en', label: 'English' },
+    { code: 'sw', label: 'Swahili' },
+    { code: 'es', label: 'Spanish' },
+    { code: 'ar', label: 'Arabic' },
+    { code: 'fr', label: 'French' }
+  ]
+
+  const handleLanguageChange = async (subscription, language) => {
+    setSavingLanguage(subscription.id)
+    try {
+      const response = await fetch(apiUrl(`/api/subscriptions/${subscription.id}`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language })
+      })
+      if (response.ok) {
+        const updated = await response.json()
+        setSubscriptionsFromBackend(subscriptions.map(s => s.id === updated.id ? updated : s))
+        if (selectedSubscription?.id === updated.id) setSelectedSubscription(updated)
+      } else {
+        alert('Failed to update language preference.')
+      }
+    } catch (error) {
+      console.error('Language update error:', error)
+      alert('Failed to update language preference.')
+    } finally {
+      setSavingLanguage(null)
+    }
+  }
 
   // Sync subscriptions from backend on load
   useEffect(() => {
@@ -120,6 +152,7 @@ const AdminSubscriptions = () => {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Email</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Subscribed Date</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Language</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Actions</th>
               </tr>
@@ -127,7 +160,7 @@ const AdminSubscriptions = () => {
             <tbody className="divide-y divide-heaven-gold/10">
               {filteredSubscriptions.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="px-6 py-12 text-center text-gray-400">
+                  <td colSpan="5" className="px-6 py-12 text-center text-gray-400">
                     No subscriptions found
                   </td>
                 </tr>
@@ -144,6 +177,21 @@ const AdminSubscriptions = () => {
                       <div className="flex items-center text-sm text-gray-300">
                         <Calendar className="h-4 w-4 mr-2 text-gray-400" />
                         {subscription.subscribedDate}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <Languages className="h-4 w-4 mr-2 text-gray-400" />
+                        <select
+                          value={subscription.language || 'en'}
+                          disabled={savingLanguage === subscription.id}
+                          onChange={(e) => handleLanguageChange(subscription, e.target.value)}
+                          className="bg-white/10 border border-heaven-gold/30 rounded px-2 py-1 text-sm text-white focus:outline-none focus:border-heaven-gold disabled:opacity-50"
+                        >
+                          {LANGUAGE_OPTIONS.map((l) => (
+                            <option key={l.code} value={l.code} className="bg-heaven-dark">{l.label}</option>
+                          ))}
+                        </select>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -210,6 +258,18 @@ const AdminSubscriptions = () => {
               <div>
                 <label className="text-sm font-medium text-gray-400">Subscribed Date</label>
                 <p className="text-white">{selectedSubscription.subscribedDate}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-400">Email Language</label>
+                <select
+                  value={selectedSubscription.language || 'en'}
+                  onChange={(e) => handleLanguageChange(selectedSubscription, e.target.value)}
+                  className="mt-1 w-full bg-white/10 border border-heaven-gold/30 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-heaven-gold"
+                >
+                  {LANGUAGE_OPTIONS.map((l) => (
+                    <option key={l.code} value={l.code} className="bg-heaven-dark">{l.label}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-400">Status</label>

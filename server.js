@@ -259,14 +259,56 @@ const escapeHtml = (value = '') => String(value)
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;')
 
-const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date }) => {
+// Localized labels for devotional emails, keyed by subscriber language
+const EMAIL_LABELS = {
+  en: {
+    heading: 'Your Life-Leaf Devotional', reflection: 'Reflection', royal: 'A Royal Declaration',
+    action: "Today's Action", writtenBy: 'Written by',
+    footer1: "You're receiving this email because you subscribed to Heavenlife Network devotionals.",
+    footer2: 'To unsubscribe, please contact us.', subject: 'Daily Devotional',
+    scripture: 'Scripture'
+  },
+  sw: {
+    heading: 'Devotional Yako ya Maisha', reflection: 'Ufafanuzi', royal: 'Azimio la Kifalme',
+    action: 'Hatua ya Leo', writtenBy: 'Imeandikwa na',
+    footer1: 'Unapata barua pepe hii kwa sababu umejiandikisha kwenye devotional za Heavenlife Network.',
+    footer2: 'Kuitoa kwenye orodha, tafadhali wasiliana nasi.', subject: 'Devotional ya Kila Siku',
+    scripture: 'Andiko'
+  },
+  es: {
+    heading: 'Tu Devocional Life-Leaf', reflection: 'Reflexión', royal: 'Una Declaración Real',
+    action: 'Acción de Hoy', writtenBy: 'Escrito por',
+    footer1: 'Recibes este correo porque te suscribiste a las devocionales de Heavenlife Network.',
+    footer2: 'Para darte de baja, contáctanos.', subject: 'Devocional Diario',
+    scripture: 'Escritura'
+  },
+  ar: {
+    heading: 'تأملك اليومي لايف-ليف', reflection: 'التأمل', royal: 'إعلان ملكي',
+    action: 'إجراء اليوم', writtenBy: 'من تأليف',
+    footer1: 'تصلك هذه الرسالة لأنك اشتركت في التأملات اليومية الخاصة بشبكة Heavenlife.',
+    footer2: 'لإلغاء الاشتراك، يرجى التواصل معنا.', subject: 'تأملك اليومي',
+    scripture: 'العدد'
+  },
+  fr: {
+    heading: 'Votre Dévotionnel Life-Leaf', reflection: 'Réflexion', royal: 'Une Déclaration Royale',
+    action: "Action du Jour", writtenBy: 'Écrit par',
+    footer1: "Vous recevez cet e-mail car vous êtes abonné aux dévotionnels de Heavenlife Network.",
+    footer2: 'Pour vous désabonner, veuillez nous contacter.', subject: 'Dévotionnel Quotidien',
+    scripture: 'Écriture'
+  }
+}
+
+const SUPPORTED_EMAIL_LOCALES = Object.keys(EMAIL_LABELS)
+
+const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date, labels = EMAIL_LABELS.en, lang = 'en' }) => {
   const safe = (v) => escapeHtml(v)
-  const dateLabel = safe(date) || new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  const dateLabel = safe(date) || new Date().toLocaleDateString(lang === 'ar' ? 'ar' : lang, { year: 'numeric', month: 'long', day: 'numeric' })
+  const dir = lang === 'ar' ? 'rtl' : 'ltr'
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div dir="${dir}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 28px;">Your Life-Leaf Devotional</h1>
+        <h1 style="color: white; margin: 0; font-size: 28px;">${safe(labels.heading)}</h1>
         <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">${dateLabel}</p>
       </div>
 
@@ -278,48 +320,48 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
           <p style="color: #555; font-style: italic; margin: 0;">"${safe(scriptureText)}"</p>
         </div>
 
-        <h3 style="color: #333; margin: 25px 0 15px 0;">Reflection</h3>
+        <h3 style="color: #333; margin: 25px 0 15px 0;">${safe(labels.reflection)}</h3>
         <p style="color: #555; line-height: 1.6; margin: 0;">${safe(reflection)}</p>
 
-        <h3 style="color: #333; margin: 25px 0 15px 0;">Prayer</h3>
+        <h3 style="color: #333; margin: 25px 0 15px 0;">${safe(labels.royal)}</h3>
         <p style="color: #555; line-height: 1.6; font-style: italic; margin: 0;">${safe(prayer)}</p>
 
         <div style="background: #fff3cd; padding: 20px; border-left: 4px solid #ffc107; margin: 25px 0;">
-          <p style="color: #856404; font-weight: bold; margin: 0 0 10px 0;">Today's Action</p>
+          <p style="color: #856404; font-weight: bold; margin: 0 0 10px 0;">${safe(labels.action)}</p>
           <p style="color: #856404; margin: 0;">${safe(action)}</p>
         </div>
 
         <p style="color: #999; font-size: 12px; margin: 30px 0 0 0; text-align: center;">
-          Written by ${safe(author)}
+          ${safe(labels.writtenBy)} ${safe(author)}
         </p>
       </div>
 
       <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
-        <p>You're receiving this email because you subscribed to Heavenlife Network devotionals.</p>
-        <p>To unsubscribe, please contact us.</p>
+        <p>${safe(labels.footer1)}</p>
+        <p>${safe(labels.footer2)}</p>
       </div>
     </div>
   `
 
   const text = [
-    `Daily Devotional: ${title}`,
+    `${labels.subject}: ${title}`,
     dateLabel,
     '',
-    `Scripture: ${scripture}`,
+    `${labels.scripture}: ${scripture}`,
     `"${scriptureText}"`,
     '',
-    'Reflection:',
+    `${labels.reflection}:`,
     reflection,
     '',
-    'Prayer:',
+    `${labels.royal}:`,
     prayer,
     '',
-    "Today's Action:",
+    `${labels.action}:`,
     action,
     '',
-    `Written by ${author}`,
+    `${labels.writtenBy} ${author}`,
     '',
-    'You are receiving this email because you subscribed to Heavenlife Network devotionals.'
+    labels.footer1
   ].join('\n')
 
   return { html, text }
@@ -876,9 +918,12 @@ app.post('/api/subscriptions', (req, res) => {
     return res.json({ ...existing, alreadySubscribed: true })
   }
 
+  const language = SUPPORTED_EMAIL_LOCALES.includes(req.body?.language) ? req.body.language : 'en'
+
   const newSubscription = {
     id: Date.now(),
     email,
+    language,
     status: 'active',
     subscribedDate: new Date().toISOString().split('T')[0],
     createdAt: new Date().toISOString()
@@ -891,6 +936,25 @@ app.post('/api/subscriptions', (req, res) => {
   sendWelcomeEmail(newSubscription)
 
   res.json(newSubscription)
+})
+
+// Update subscription (language preference, status)
+app.put('/api/subscriptions/:id', (req, res) => {
+  const id = parseInt(req.params.id)
+  const index = subscriptions.findIndex(s => s.id === id)
+  if (index === -1) {
+    return res.status(404).json({ error: 'Subscription not found' })
+  }
+  const updates = {}
+  if (req.body?.language !== undefined) {
+    updates.language = SUPPORTED_EMAIL_LOCALES.includes(req.body.language) ? req.body.language : 'en'
+  }
+  if (req.body?.status !== undefined) {
+    updates.status = req.body.status === 'active' ? 'active' : 'inactive'
+  }
+  subscriptions[index] = { ...subscriptions[index], ...updates }
+  persistSubscriptions()
+  res.json(subscriptions[index])
 })
 
 // Delete subscription
@@ -938,11 +1002,24 @@ app.post('/api/subscriptions/test-email', async (req, res) => {
   }
 })
 
-// Send devotional email to all subscribers
+// Send devotional email to all subscribers, localized per subscriber language
 app.post('/api/send-devotional', async (req, res) => {
-  const { title, scripture, scriptureText, reflection, prayer, action, author, date } = req.body || {}
+  const devotional = req.body || {}
+  const { translations } = devotional
 
-  if (!title || !scripture) {
+  // Resolve a field for a locale: subscriber locale -> English -> top-level
+  const resolveField = (field, lang) =>
+    translations?.[lang]?.[field] ||
+    translations?.en?.[field] ||
+    devotional[field] ||
+    ''
+
+  const enContent = {
+    title: resolveField('title', 'en'),
+    scripture: resolveField('scripture', 'en')
+  }
+
+  if (!enContent.title || !enContent.scripture) {
     return res.status(400).json({ error: 'Title and scripture are required' })
   }
 
@@ -956,25 +1033,37 @@ app.post('/api/send-devotional', async (req, res) => {
     return res.status(500).json({ error: 'SMTP is not configured. Set SMTP_USER and SMTP_PASS in the .env file first.' })
   }
 
-  const { html, text } = buildDevotionalEmail({ title, scripture, scriptureText, reflection, prayer, action, author, date })
-
   let sent = 0
   let failed = 0
   const results = []
 
   // Send to every subscriber independently so one bad address never blocks the rest
   await Promise.all(activeSubscribers.map(async (subscription) => {
+    const lang = SUPPORTED_EMAIL_LOCALES.includes(subscription.language) ? subscription.language : 'en'
+    const labels = EMAIL_LABELS[lang]
+    const content = {
+      title: resolveField('title', lang),
+      scripture: resolveField('scripture', lang),
+      scriptureText: resolveField('scriptureText', lang),
+      reflection: resolveField('reflection', lang),
+      prayer: resolveField('prayer', lang),
+      action: resolveField('action', lang),
+      author: resolveField('author', lang),
+      date: devotional.date
+    }
+    const { html, text } = buildDevotionalEmail({ ...content, labels, lang })
+
     try {
       await transporter.sendMail({
         from: EMAIL_FROM,
         to: subscription.email,
-        subject: `Daily Devotional: ${title}`,
+        subject: `${labels.subject}: ${content.title}`,
         text,
         html
       })
       sent++
       subscription.lastSentAt = new Date().toISOString()
-      subscription.lastSentTitle = title
+      subscription.lastSentTitle = content.title
       subscription.sentCount = (subscription.sentCount || 0) + 1
       results.push({ email: subscription.email, ok: true })
     } catch (error) {
