@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Edit, Trash2, Search, Calendar, Filter, BookOpen, X, ArrowUp, ArrowDown, Target, Mail } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, Calendar, Filter, BookOpen, X, ArrowUp, ArrowDown, Target, Mail, Upload } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { apiUrl } from '../utils/api'
 import { SUPPORTED_LANGUAGES, createDefaultDevotionalTranslations } from '../utils/constants'
@@ -30,6 +30,7 @@ const AdminDevotionals = () => {
     author: '',
     status: 'published',
     furtherReadings: [],
+    image: '',
     translations: createDefaultDevotionalTranslations()
   })
   const [isSending, setIsSending] = useState(false)
@@ -118,6 +119,7 @@ const AdminDevotionals = () => {
       author: devotional.author || '',
       status: devotional.status || 'published',
       furtherReadings: Array.isArray(devotional.furtherReadings) ? devotional.furtherReadings.map(r => ({ title: r.title || '', url: r.url || '' })) : [],
+      image: devotional.image || '',
       translations
     })
     setSelectedLanguage('en')
@@ -137,6 +139,7 @@ const AdminDevotionals = () => {
       author: '',
       status: 'published',
       furtherReadings: [],
+      image: '',
       translations: createDefaultDevotionalTranslations()
     })
     setSelectedLanguage('en')
@@ -211,12 +214,24 @@ const AdminDevotionals = () => {
       author: '',
       status: 'published',
       furtherReadings: [],
+      image: '',
       translations: createDefaultDevotionalTranslations()
     })
   }
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      setFormData(prev => ({ ...prev, image: event.target.result }))
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
   }
 
   const addFurtherReading = () => {
@@ -596,6 +611,38 @@ const AdminDevotionals = () => {
                       placeholder="The verse text..."
                       required
                     />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Image (optional)</label>
+                    <p className="text-gray-500 text-xs mb-2">Shown between the title and scripture on the devotional page. Shared across all languages.</p>
+                    {formData.image ? (
+                      <div className="relative inline-block">
+                        <img src={formData.image} alt="Devotional" className="h-32 w-full object-cover rounded-lg border border-heaven-gold/30" />
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
+                          className="absolute top-2 right-2 p-1.5 bg-red-500/80 text-white rounded-lg hover:bg-red-500 transition-colors"
+                          title="Remove image"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center px-4 py-6 border-2 border-dashed border-heaven-gold/30 rounded-lg cursor-pointer hover:border-heaven-gold/60 transition-colors">
+                        <div className="text-center">
+                          <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                          <span className="text-sm text-gray-400">Click to upload an image</span>
+                        </div>
+                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                      </label>
+                    )}
+                    {formData.image && (
+                      <label className="mt-2 inline-flex items-center space-x-2 px-3 py-1.5 text-sm text-heaven-gold border border-heaven-gold/40 rounded-lg hover:bg-heaven-gold/10 transition-colors cursor-pointer">
+                        <Upload className="h-4 w-4" />
+                        <span>Replace image</span>
+                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                      </label>
+                    )}
                   </div>
                 </div>
               </div>

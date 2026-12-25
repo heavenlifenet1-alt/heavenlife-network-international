@@ -207,6 +207,17 @@ const Devotional = () => {
               {/* Title */}
               <h2 className="text-3xl font-bold text-white mb-6">{getLocalizedValue(currentDevotional, 'title', currentDevotional.title)}</h2>
 
+              {/* Image */}
+              {currentDevotional.image && (
+                <div className="mb-6">
+                  <img
+                    src={currentDevotional.image}
+                    alt={getLocalizedValue(currentDevotional, 'title', currentDevotional.title)}
+                    className="w-full h-64 sm:h-80 object-cover rounded-xl border border-heaven-gold/20"
+                  />
+                </div>
+              )}
+
               {/* Scripture */}
               <div className="bg-heaven-purple/20 p-6 rounded-xl border border-heaven-purple/30 mb-6">
                 <div className="flex items-center space-x-2 mb-3">

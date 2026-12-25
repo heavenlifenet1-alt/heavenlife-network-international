@@ -325,10 +325,14 @@ const EMAIL_LABELS = {
 
 const SUPPORTED_EMAIL_LOCALES = Object.keys(EMAIL_LABELS)
 
-const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date, labels = EMAIL_LABELS.en, lang = 'en' }) => {
+const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date, image, labels = EMAIL_LABELS.en, lang = 'en' }) => {
   const safe = (v) => escapeHtml(v)
   const dateLabel = safe(date) || new Date().toLocaleDateString(lang === 'ar' ? 'ar' : lang, { year: 'numeric', month: 'long', day: 'numeric' })
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
+  // Only embed images reachable by URL — inline data: URLs are too large for email
+  const emailImage = typeof image === 'string' && !image.startsWith('data:')
+    ? (image.startsWith('http') ? image : `${apiBaseUrl}${image.startsWith('/') ? '' : '/'}${image}`)
+    : ''
 
   const html = `
     <div dir="${dir}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -339,6 +343,8 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
 
       <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
         <h2 style="color: #333; margin: 0 0 20px 0;">${safe(title)}</h2>
+
+        ${emailImage ? `<img src="${safe(emailImage)}" alt="" style="width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; margin: 0 0 20px 0;" />` : ''}
 
         <div style="background: #e8f4f8; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
           <p style="color: #667eea; font-weight: bold; margin: 0 0 10px 0;">${safe(scripture)}</p>
@@ -1083,7 +1089,8 @@ app.post('/api/send-devotional', async (req, res) => {
       prayer: resolveField('prayer', lang),
       action: resolveField('action', lang),
       author: resolveField('author', lang),
-      date: devotional.date
+      date: devotional.date,
+      image: devotional.image
     }
     const { html, text } = buildDevotionalEmail({ ...content, labels, lang })
 
