@@ -39,6 +39,7 @@ const READING_PLAN_FILE = 'reading-plan'
 const GIVING_SETTINGS_FILE = 'giving-settings'
 const HOME_SETTINGS_FILE = 'home-settings'
 const VISIT_SETTINGS_FILE = 'visit-settings'
+const SITE_SETTINGS_FILE = 'site-settings'
 
 // Import any legacy JSON files / SQLite data into the database before loading
 await migrateLegacyJson()
@@ -120,7 +121,7 @@ const syncStateFromDb = async () => {
   stateSyncPromise = (async () => {
     const [
       subs, br, mem, apps, visits, dons, devs, files, plats, feats,
-      about, dlSettings, plan, giving, home, visitCfg, analytics
+      about, dlSettings, plan, giving, home, visitCfg, siteCfg, analytics
     ] = await Promise.all([
       loadCollection(SUBSCRIPTIONS_FILE).catch(() => null),
       loadCollection(BRANCHES_FILE).catch(() => null),
@@ -138,6 +139,7 @@ const syncStateFromDb = async () => {
       loadSetting(GIVING_SETTINGS_FILE).catch(() => null),
       loadSetting(HOME_SETTINGS_FILE).catch(() => null),
       loadSetting(VISIT_SETTINGS_FILE).catch(() => null),
+      loadSetting(SITE_SETTINGS_FILE).catch(() => null),
       loadSetting(ANALYTICS_FILE).catch(() => null)
     ])
 
@@ -163,6 +165,7 @@ const syncStateFromDb = async () => {
       }
     }
     if (visitCfg) visitSettings = normalizeVisitSettings(visitCfg)
+    if (siteCfg) siteSettings = normalizeSiteSettings(siteCfg)
     if (analytics) {
       const data = analytics
       if (data.pagePopularity) {
@@ -807,6 +810,46 @@ const loadVisitSettings = async () => {
 }
 
 let visitSettings = await loadVisitSettings()
+
+// Site-wide settings (social media links shown in the footer, etc.)
+const DEFAULT_SITE_SETTINGS = {
+  socialLinks: [
+    { id: 'social-1', platform: 'facebook', url: 'https://www.facebook.com/frank.chalz.1232/', enabled: true },
+    { id: 'social-2', platform: 'youtube', url: 'https://www.youtube.com/@heavenlifetv', enabled: true }
+  ]
+}
+
+const SOCIAL_PLATFORMS = ['facebook', 'instagram', 'youtube', 'twitter', 'linkedin', 'tiktok', 'whatsapp', 'telegram']
+
+const normalizeSocialLink = (link = {}, index = 0) => ({
+  id: link.id || `social-${Date.now()}-${index}`,
+  platform: SOCIAL_PLATFORMS.includes(link.platform) ? link.platform : 'facebook',
+  url: typeof link.url === 'string' ? link.url : '',
+  enabled: link.enabled !== false
+})
+
+const normalizeSiteSettings = (settings) => {
+  settings = settings || {}
+  return {
+    socialLinks: Array.isArray(settings.socialLinks)
+      ? settings.socialLinks.map(normalizeSocialLink).filter((l) => l.url)
+      : []
+  }
+}
+
+const loadSiteSettings = async () => {
+  try {
+    const saved = await loadSetting(SITE_SETTINGS_FILE)
+    if (saved) {
+      return normalizeSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...saved })
+    }
+  } catch (error) {
+    console.error('Error loading site settings:', error)
+  }
+  return normalizeSiteSettings(DEFAULT_SITE_SETTINGS)
+}
+
+let siteSettings = await loadSiteSettings()
 
 const apiBaseUrl = process.env.APP_URL || 'http://localhost:3000'
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY
@@ -1581,6 +1624,17 @@ app.put('/api/visit/settings', (req, res) => {
   visitSettings = normalizeVisitSettings(req.body)
   saveSetting(VISIT_SETTINGS_FILE, visitSettings)
   res.json(visitSettings)
+})
+
+// Site-wide settings (social media links)
+app.get('/api/site/settings', (req, res) => {
+  res.json(siteSettings)
+})
+
+app.put('/api/site/settings', (req, res) => {
+  siteSettings = normalizeSiteSettings(req.body)
+  saveSetting(SITE_SETTINGS_FILE, siteSettings)
+  res.json(siteSettings)
 })
 
 // Analytics API

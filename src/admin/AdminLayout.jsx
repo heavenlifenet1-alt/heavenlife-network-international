@@ -17,7 +17,8 @@ import {
   Info,
   BarChart3,
   QrCode,
-  Clock
+  Clock,
+  Share2
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -43,6 +44,7 @@ const AdminLayout = () => {
     { name: 'Applications', path: '/admin/applications', icon: UserCheck },
     { name: 'Visits', path: '/admin/visits', icon: Plane },
     { name: 'Visit Page', path: '/admin/visit-page', icon: Clock },
+    { name: 'Site Settings', path: '/admin/site', icon: Share2 },
     { name: 'Subscriptions', path: '/admin/subscriptions', icon: Mail },
     { name: 'Home Page', path: '/admin/home', icon: Home },
     { name: 'Download Page', path: '/admin/download', icon: Download },

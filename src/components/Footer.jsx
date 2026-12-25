@@ -1,9 +1,28 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Phone, MapPin, Facebook, Youtube } from 'lucide-react'
+import { Mail, Phone, MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { apiUrl } from '../utils/api'
+import SocialIcon, { SOCIAL_PLATFORMS } from './SocialIcon'
 
 const Footer = () => {
   const { t } = useTranslation()
+  const [socialLinks, setSocialLinks] = useState([])
+
+  useEffect(() => {
+    fetch(apiUrl('/api/site/settings'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.socialLinks)) {
+          setSocialLinks(data.socialLinks.filter((l) => l.enabled && l.url))
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const platformLabel = (platform) =>
+    SOCIAL_PLATFORMS.find((p) => p.value === platform)?.label || platform
+
   return (
     <footer className="bg-heaven-dark border-t border-heaven-gold/20 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -50,14 +69,22 @@ const Footer = () => {
               </li>
             </ul>
 
-            <div className="flex space-x-4 mt-6">
-              <a href="https://www.facebook.com/frank.chalz.1232/" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-heaven-gold transition-colors" aria-label="Facebook">
-                <Facebook className="h-5 w-5" />
-              </a>
-              <a href="https://www.youtube.com/@heavenlifetv" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-heaven-gold transition-colors" aria-label="YouTube">
-                <Youtube className="h-5 w-5" />
-              </a>
-            </div>
+            {socialLinks.length > 0 && (
+              <div className="flex space-x-4 mt-6">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gray-400 hover:text-heaven-gold transition-colors"
+                    aria-label={platformLabel(link.platform)}
+                  >
+                    <SocialIcon platform={link.platform} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
