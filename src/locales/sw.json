@@ -297,7 +297,16 @@
     "additionalInfo": "Maelezo ya Ziada",
     "additionalPlaceholder": "Tafadhali toa maelezo kuhusu ziara yako, mahitaji maalum, au maswali yoyote...",
     "submitRequest": "Tuma Ombi la Ziara",
-    "internationalSuccess": "Asante kwa nia yako kututembelea! Timu yetu itawasiliana nawe hivi karibuni."
+    "internationalSuccess": "Asante kwa nia yako kututembelea! Timu yetu itawasiliana nawe hivi karibuni.",
+    "days": {
+      "sunday": "Jumapili",
+      "monday": "Jumatatu",
+      "tuesday": "Jumanne",
+      "wednesday": "Jumatano",
+      "thursday": "Alhamisi",
+      "friday": "Ijumaa",
+      "saturday": "Jumamosi"
+    }
   },
   "language": {
     "select": "Chagua Lugha",

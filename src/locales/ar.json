@@ -297,7 +297,16 @@
     "additionalInfo": "معلومات إضافية",
     "additionalPlaceholder": "يرجى تقديم تفاصيل حول زيارتك، متطلبات خاصة، أو أي أسئلة...",
     "submitRequest": "إرسال طلب الزيارة",
-    "internationalSuccess": "شكراً لاهتمامك بزيارتنا دولياً! سيتصل بك فريقنا قريباً."
+    "internationalSuccess": "شكراً لاهتمامك بزيارتنا دولياً! سيتصل بك فريقنا قريباً.",
+    "days": {
+      "sunday": "الأحد",
+      "monday": "الاثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة",
+      "saturday": "السبت"
+    }
   },
   "language": {
     "select": "اختر اللغة",

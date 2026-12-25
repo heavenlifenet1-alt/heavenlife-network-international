@@ -297,7 +297,16 @@
     "additionalInfo": "Informations Supplémentaires",
     "additionalPlaceholder": "Veuillez fournir des détails sur votre visite, des exigences spéciales ou des questions...",
     "submitRequest": "Soumettre la Demande de Visite",
-    "internationalSuccess": "Merci pour votre intérêt à nous visiter internationalement! Notre équipe vous contactera sous peu."
+    "internationalSuccess": "Merci pour votre intérêt à nous visiter internationalement! Notre équipe vous contactera sous peu.",
+    "days": {
+      "sunday": "Dimanche",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi"
+    }
   },
   "language": {
     "select": "Sélectionner la Langue",

@@ -19,10 +19,19 @@ const DEFAULT_VISIT_SETTINGS = {
   }
 }
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
 const Visit = () => {
   const { addVisitRequest } = useData()
   const { t } = useTranslation()
   const [visitSettings, setVisitSettings] = useState(DEFAULT_VISIT_SETTINGS)
+
+  // Admin-entered day names are stored in English; translate known weekdays,
+  // leave custom text (e.g. "Every Sunday", "Youth Night") as entered.
+  const translateDay = (day) => {
+    const key = WEEKDAYS.find((d) => d === String(day || '').trim().toLowerCase())
+    return key ? t(`visit.days.${key}`) : day
+  }
 
   useEffect(() => {
     trackPageView('/visit')
@@ -170,7 +179,7 @@ const Visit = () => {
                       <div key={service.id} className="flex items-start space-x-3">
                         <Clock className="h-5 w-5 text-heaven-gold flex-shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-semibold">{service.day}</p>
+                          <p className="font-semibold">{translateDay(service.day)}</p>
                           <p className="text-sm">{service.time}</p>
                         </div>
                       </div>
@@ -316,7 +325,7 @@ const Visit = () => {
                           .filter((s) => s.day || s.time)
                           .map((service) => (
                             <option key={service.id} value={`${service.day}: ${service.time}`} className="bg-heaven-dark">
-                              {service.day} — {service.time}
+                              {translateDay(service.day)} — {service.time}
                             </option>
                           ))}
                       </select>
