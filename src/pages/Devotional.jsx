@@ -209,7 +209,7 @@ const Devotional = () => {
 
               {/* Image */}
               {currentDevotional.image && (
-                <div className="relative mb-6 overflow-hidden rounded-xl border border-heaven-gold/20">
+                <div className="relative mb-6 overflow-hidden rounded-xl border border-heaven-gold/20 border-b-0">
                   <img
                     src={currentDevotional.image}
                     alt={getLocalizedValue(currentDevotional, 'title', currentDevotional.title)}
