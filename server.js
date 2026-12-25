@@ -38,6 +38,7 @@ const DOWNLOAD_FILES_FILE = 'download-files'
 const READING_PLAN_FILE = 'reading-plan'
 const GIVING_SETTINGS_FILE = 'giving-settings'
 const HOME_SETTINGS_FILE = 'home-settings'
+const VISIT_SETTINGS_FILE = 'visit-settings'
 
 // Import any legacy JSON files / SQLite data into the database before loading
 await migrateLegacyJson()
@@ -119,7 +120,7 @@ const syncStateFromDb = async () => {
   stateSyncPromise = (async () => {
     const [
       subs, br, mem, apps, visits, dons, devs, files, plats, feats,
-      about, dlSettings, plan, giving, home, analytics
+      about, dlSettings, plan, giving, home, visitCfg, analytics
     ] = await Promise.all([
       loadCollection(SUBSCRIPTIONS_FILE).catch(() => null),
       loadCollection(BRANCHES_FILE).catch(() => null),
@@ -136,6 +137,7 @@ const syncStateFromDb = async () => {
       loadSetting(READING_PLAN_FILE).catch(() => null),
       loadSetting(GIVING_SETTINGS_FILE).catch(() => null),
       loadSetting(HOME_SETTINGS_FILE).catch(() => null),
+      loadSetting(VISIT_SETTINGS_FILE).catch(() => null),
       loadSetting(ANALYTICS_FILE).catch(() => null)
     ])
 
@@ -160,6 +162,7 @@ const syncStateFromDb = async () => {
         heroImages: Array.isArray(home.heroImages) ? home.heroImages : []
       }
     }
+    if (visitCfg) visitSettings = normalizeVisitSettings(visitCfg)
     if (analytics) {
       const data = analytics
       if (data.pagePopularity) {
@@ -752,6 +755,58 @@ const normalizeGivingSettings = (settings) => {
 }
 
 let givingSettings = normalizeGivingSettings(await loadSetting(GIVING_SETTINGS_FILE).catch(() => null))
+
+// Visit page settings (service times + contact details shown to visitors)
+const DEFAULT_VISIT_SETTINGS = {
+  serviceTimes: [
+    { id: 'svc-1', day: 'Sunday', time: '09:00 AM & 04:00 PM' },
+    { id: 'svc-2', day: 'Thursday', time: '03:00 PM' }
+  ],
+  contact: {
+    phone: '+255748 232 087',
+    email: 'visit@heavenlife.org',
+    address: 'Chanika Daresalaam Tanzania',
+    intlEmail: 'international@heavenlife.org',
+    intlPhone: '+255748 232 087'
+  }
+}
+
+const normalizeServiceTime = (service = {}, index = 0) => ({
+  id: service.id || `svc-${Date.now()}-${index}`,
+  day: service.day || '',
+  time: service.time || ''
+})
+
+const normalizeVisitSettings = (settings) => {
+  settings = settings || {}
+  const contact = settings.contact && typeof settings.contact === 'object' ? settings.contact : {}
+  return {
+    serviceTimes: Array.isArray(settings.serviceTimes)
+      ? settings.serviceTimes.map(normalizeServiceTime).filter((s) => s.day || s.time)
+      : [],
+    contact: {
+      phone: contact.phone ?? DEFAULT_VISIT_SETTINGS.contact.phone,
+      email: contact.email ?? DEFAULT_VISIT_SETTINGS.contact.email,
+      address: contact.address ?? DEFAULT_VISIT_SETTINGS.contact.address,
+      intlEmail: contact.intlEmail ?? DEFAULT_VISIT_SETTINGS.contact.intlEmail,
+      intlPhone: contact.intlPhone ?? DEFAULT_VISIT_SETTINGS.contact.intlPhone
+    }
+  }
+}
+
+const loadVisitSettings = async () => {
+  try {
+    const saved = await loadSetting(VISIT_SETTINGS_FILE)
+    if (saved) {
+      return normalizeVisitSettings({ ...DEFAULT_VISIT_SETTINGS, ...saved })
+    }
+  } catch (error) {
+    console.error('Error loading visit settings:', error)
+  }
+  return normalizeVisitSettings(DEFAULT_VISIT_SETTINGS)
+}
+
+let visitSettings = await loadVisitSettings()
 
 const apiBaseUrl = process.env.APP_URL || 'http://localhost:3000'
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY
@@ -1515,6 +1570,17 @@ app.put('/api/giving/settings', (req, res) => {
   givingSettings = normalizeGivingSettings({ ...givingSettings, ...payload })
   saveSetting(GIVING_SETTINGS_FILE, givingSettings)
   res.json(givingSettings)
+})
+
+// Visit page settings (service times + contact details)
+app.get('/api/visit/settings', (req, res) => {
+  res.json(visitSettings)
+})
+
+app.put('/api/visit/settings', (req, res) => {
+  visitSettings = normalizeVisitSettings(req.body)
+  saveSetting(VISIT_SETTINGS_FILE, visitSettings)
+  res.json(visitSettings)
 })
 
 // Analytics API

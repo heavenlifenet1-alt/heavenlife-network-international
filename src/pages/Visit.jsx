@@ -3,14 +3,41 @@ import { Plane, MapPin, Calendar, Phone, Mail, User, Globe, Building, Clock } fr
 import { useData } from '../context/DataContext'
 import { useTranslation } from 'react-i18next'
 import { trackPageView, trackSession } from '../utils/analytics'
+import { apiUrl } from '../utils/api'
+
+const DEFAULT_VISIT_SETTINGS = {
+  serviceTimes: [
+    { id: 'svc-1', day: 'Sunday', time: '09:00 AM & 04:00 PM' },
+    { id: 'svc-2', day: 'Thursday', time: '03:00 PM' }
+  ],
+  contact: {
+    phone: '+255748 232 087',
+    email: 'visit@heavenlife.org',
+    address: 'Chanika Daresalaam Tanzania',
+    intlEmail: 'international@heavenlife.org',
+    intlPhone: '+255748 232 087'
+  }
+}
 
 const Visit = () => {
   const { addVisitRequest } = useData()
   const { t } = useTranslation()
+  const [visitSettings, setVisitSettings] = useState(DEFAULT_VISIT_SETTINGS)
 
   useEffect(() => {
     trackPageView('/visit')
     trackSession()
+    fetch(apiUrl('/api/visit/settings'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          setVisitSettings({
+            serviceTimes: Array.isArray(data.serviceTimes) ? data.serviceTimes : [],
+            contact: { ...DEFAULT_VISIT_SETTINGS.contact, ...(data.contact || {}) }
+          })
+        }
+      })
+      .catch(() => {})
   }, [])
   const [visitType, setVisitType] = useState('local')
   const [localFormData, setLocalFormData] = useState({
@@ -136,20 +163,19 @@ const Visit = () => {
               <div className="card-gradient p-6 rounded-2xl border border-heaven-gold/20">
                 <h3 className="text-xl font-bold text-white mb-4">{t('visit.serviceTimes')}</h3>
                 <div className="space-y-3 text-gray-300">
-                  <div className="flex items-start space-x-3">
-                    <Clock className="h-5 w-5 text-heaven-gold flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold">{t('visit.sundayServices')}</p>
-                      <p className="text-sm">{t('visit.sunday9am')} & 04:00 PM</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start space-x-3">
-                    <Clock className="h-5 w-5 text-heaven-gold flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold">{t('visit.thursdayService')}</p>
-                      <p className="text-sm">3:00 PM</p>
-                    </div>
-                  </div>
+                  {visitSettings.serviceTimes.length === 0 ? (
+                    <p className="text-sm">{t('visit.sunday9am')} & 04:00 PM</p>
+                  ) : (
+                    visitSettings.serviceTimes.map((service) => (
+                      <div key={service.id} className="flex items-start space-x-3">
+                        <Clock className="h-5 w-5 text-heaven-gold flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold">{service.day}</p>
+                          <p className="text-sm">{service.time}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -184,15 +210,15 @@ const Visit = () => {
                 <div className="space-y-3 text-gray-300 text-sm">
                   <div className="flex items-center space-x-3">
                     <Phone className="h-5 w-5 text-heaven-gold" />
-                    <span>+255748 232 087</span>
+                    <span>{visitSettings.contact.phone}</span>
                   </div>
                   <div className="flex items-center space-x-3">
                     <Mail className="h-5 w-5 text-heaven-gold" />
-                    <span>visit@heavenlife.org</span>
+                    <span>{visitSettings.contact.email}</span>
                   </div>
                   <div className="flex items-start space-x-3">
                     <Building className="h-5 w-5 text-heaven-gold flex-shrink-0 mt-0.5" />
-                    <span>Chanika Daresalaam Tanzania</span>
+                    <span>{visitSettings.contact.address}</span>
                   </div>
                 </div>
               </div>
@@ -286,9 +312,13 @@ const Visit = () => {
                         required
                       >
                         <option value="" className="bg-heaven-dark">{t('visit.selectService')}</option>
-                        <option value="sunday-9am" className="bg-heaven-dark">{t('visit.sunday9am')}</option>
-                        <option value="sunday-04pm" className="bg-heaven-dark">{t('visit.sunday4pm')}</option>
-                        <option value="thursday-3pm" className="bg-heaven-dark">{t('visit.thursday3pm')}</option>
+                        {visitSettings.serviceTimes
+                          .filter((s) => s.day || s.time)
+                          .map((service) => (
+                            <option key={service.id} value={`${service.day}: ${service.time}`} className="bg-heaven-dark">
+                              {service.day} — {service.time}
+                            </option>
+                          ))}
                       </select>
                     </div>
                   </div>
@@ -374,11 +404,11 @@ const Visit = () => {
                 <div className="space-y-3 text-gray-300 text-sm">
                   <div className="flex items-center space-x-3">
                     <Globe className="h-5 w-5 text-heaven-gold" />
-                    <span>international@heavenlife.org</span>
+                    <span>{visitSettings.contact.intlEmail}</span>
                   </div>
                   <div className="flex items-center space-x-3">
                     <Phone className="h-5 w-5 text-heaven-gold" />
-                    <span>+255748 232 087 </span>
+                    <span>{visitSettings.contact.intlPhone}</span>
                   </div>
                 </div>
               </div>

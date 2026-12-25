@@ -25,6 +25,7 @@ import AdminDonations from './admin/AdminDonations'
 import AdminGiving from './admin/AdminGiving'
 import AdminApplications from './admin/AdminApplications'
 import AdminVisits from './admin/AdminVisits'
+import AdminVisit from './admin/AdminVisit'
 import AdminSubscriptions from './admin/AdminSubscriptions'
 import AdminDownload from './admin/AdminDownload'
 import AdminHome from './admin/AdminHome'
@@ -216,6 +217,7 @@ function App() {
               <Route path="giving" element={<AdminGiving />} />
               <Route path="applications" element={<AdminApplications />} />
               <Route path="visits" element={<AdminVisits />} />
+              <Route path="visit-page" element={<AdminVisit />} />
               <Route path="subscriptions" element={<AdminSubscriptions />} />
               <Route path="download" element={<AdminDownload />} />
               <Route path="home" element={<AdminHome />} />
