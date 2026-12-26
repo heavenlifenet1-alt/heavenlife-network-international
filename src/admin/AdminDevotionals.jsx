@@ -174,7 +174,8 @@ const AdminDevotionals = () => {
         reflection: value?.reflection ?? formData.reflection,
         prayer: value?.prayer ?? formData.prayer,
         action: value?.action ?? formData.action,
-        author: value?.author ?? formData.author
+        author: value?.author ?? formData.author,
+        furtherReadings: Array.isArray(value?.furtherReadings) ? value.furtherReadings : (formData.furtherReadings || [])
       }])
     )
 
@@ -234,33 +235,48 @@ const AdminDevotionals = () => {
     e.target.value = ''
   }
 
-  const addFurtherReading = () => {
-    setFormData(prev => ({ ...prev, furtherReadings: [...(prev.furtherReadings || []), { title: '', url: '' }] }))
-  }
-
-  const updateFurtherReading = (index, field, value) => {
-    setFormData(prev => {
-      const readings = [...(prev.furtherReadings || [])]
-      readings[index] = { ...readings[index], [field]: value }
-      return { ...prev, furtherReadings: readings }
+  const handleTranslationChange = (field, value) => {
+    setFormData((prev) => {
+      const next = {
+        ...prev,
+        translations: {
+          ...prev.translations,
+          [selectedLanguage]: {
+            ...prev.translations[selectedLanguage],
+            [field]: value
+          }
+        }
+      }
+      // Keep the top-level field in sync with the English version so it
+      // remains a usable fallback for untranslated locales
+      if (selectedLanguage === 'en') {
+        next[field] = value
+      }
+      return next
     })
   }
 
-  const removeFurtherReading = (index) => {
-    setFormData(prev => ({ ...prev, furtherReadings: (prev.furtherReadings || []).filter((_, i) => i !== index) }))
+  // Further readings are edited per language; English mirrors to the
+  // top-level field used as fallback for other locales.
+  const currentReadings = () =>
+    formData.translations?.[selectedLanguage]?.furtherReadings ?? formData.furtherReadings ?? []
+
+  const setCurrentReadings = (readings) => {
+    handleTranslationChange('furtherReadings', readings)
   }
 
-  const handleTranslationChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      translations: {
-        ...prev.translations,
-        [selectedLanguage]: {
-          ...prev.translations[selectedLanguage],
-          [field]: value
-        }
-      }
-    }))
+  const addFurtherReading = () => {
+    setCurrentReadings([...(currentReadings() || []), { title: '', url: '' }])
+  }
+
+  const updateFurtherReading = (index, field, value) => {
+    const readings = [...(currentReadings() || [])]
+    readings[index] = { ...readings[index], [field]: value }
+    setCurrentReadings(readings)
+  }
+
+  const removeFurtherReading = (index) => {
+    setCurrentReadings((currentReadings() || []).filter((_, i) => i !== index))
   }
 
   const currentTranslation = formData.translations?.[selectedLanguage] || {}
@@ -652,7 +668,7 @@ const AdminDevotionals = () => {
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <h4 className="text-sm font-semibold text-heaven-gold uppercase tracking-wider">Further Readings</h4>
-                    <p className="text-gray-400 text-xs">Optional references shown below the devotional.</p>
+                    <p className="text-gray-400 text-xs">Optional references shown below the devotional. Edited per language — English is the fallback for untranslated languages.</p>
                   </div>
                   <button
                     type="button"
@@ -663,11 +679,11 @@ const AdminDevotionals = () => {
                     <span>Add Reading</span>
                   </button>
                 </div>
-                {(formData.furtherReadings || []).length === 0 ? (
+                {currentReadings().length === 0 ? (
                   <p className="text-gray-500 text-sm">No further readings added.</p>
                 ) : (
                   <div className="space-y-2">
-                    {formData.furtherReadings.map((reading, index) => (
+                    {currentReadings().map((reading, index) => (
                       <div key={index} className="flex items-center space-x-2">
                         <span className="text-gray-500 text-xs w-6 text-center">{index + 1}.</span>
                         <input

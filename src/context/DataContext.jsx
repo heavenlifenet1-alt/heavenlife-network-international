@@ -33,6 +33,8 @@ let didHydrate = false
 const normalizeDevotional = (devotional) => {
   const baseFields = ['title', 'scripture', 'scriptureText', 'reflection', 'prayer', 'action', 'author']
   const fallback = Object.fromEntries(baseFields.map((field) => [field, devotional?.[field] || '']))
+  // furtherReadings is an array — keep it as a shared fallback for locales
+  fallback.furtherReadings = Array.isArray(devotional?.furtherReadings) ? devotional.furtherReadings : []
   const translations = devotional?.translations && typeof devotional.translations === 'object' ? devotional.translations : {}
 
   return {

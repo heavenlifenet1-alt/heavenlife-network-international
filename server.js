@@ -268,6 +268,7 @@ const EMAIL_LABELS = {
     footer2: 'To unsubscribe, please contact us.', subject: 'Daily Devotional',
     scripture: 'Scripture',
     viewPage: 'View page',
+    furtherReadings: 'Further Readings',
     welcomeSubject: 'Welcome to Heavenlife Network Devotionals',
     welcomeLine1: 'Thank you for subscribing! You will now receive each new devotional directly in your inbox — right on your phone.',
     welcomeLine2: 'God bless you,',
@@ -280,6 +281,7 @@ const EMAIL_LABELS = {
     footer2: 'Kuitoa kwenye orodha, tafadhali wasiliana nasi.', subject: 'Devotional ya Kila Siku',
     scripture: 'Andiko',
     viewPage: 'Tazama ukurasa',
+    furtherReadings: 'Masomo Zaidi',
     welcomeSubject: 'Karibu kwenye Devotional za Heavenlife Network',
     welcomeLine1: 'Asante kwa kujiandikisha! Utapokea kila devotional mpya moja kwa moja kwenye kikasha chako — simu yako ya mkononi.',
     welcomeLine2: 'Mungu akubariki,',
@@ -292,6 +294,7 @@ const EMAIL_LABELS = {
     footer2: 'Para darte de baja, contáctanos.', subject: 'Devocional Diario',
     scripture: 'Escritura',
     viewPage: 'Ver página',
+    furtherReadings: 'Lecturas Adicionales',
     welcomeSubject: 'Bienvenido a las Devocionales de Heavenlife Network',
     welcomeLine1: '¡Gracias por suscribirte! Ahora recibirás cada nuevo devocional directamente en tu bandeja de entrada — en tu teléfono.',
     welcomeLine2: 'Dios te bendiga,',
@@ -304,6 +307,7 @@ const EMAIL_LABELS = {
     footer2: 'لإلغاء الاشتراك، يرجى التواصل معنا.', subject: 'تأملك اليومي',
     scripture: 'العدد',
     viewPage: 'عرض الصفحة',
+    furtherReadings: 'قراءات إضافية',
     welcomeSubject: 'مرحباً بك في تأملات Heavenlife Network',
     welcomeLine1: 'شكراً لاشتراكك! ستتلقى كل تأمل جديد مباشرة في بريدك الوارد — على هاتفك.',
     welcomeLine2: 'باركك الله،',
@@ -316,6 +320,7 @@ const EMAIL_LABELS = {
     footer2: 'Pour vous désabonner, veuillez nous contacter.', subject: 'Dévotionnel Quotidien',
     scripture: 'Écriture',
     viewPage: 'Voir la page',
+    furtherReadings: 'Lectures Complémentaires',
     welcomeSubject: 'Bienvenue dans les Dévotionnels Heavenlife Network',
     welcomeLine1: 'Merci pour votre inscription ! Vous recevrez désormais chaque nouveau dévotionnel directement dans votre boîte de réception — sur votre téléphone.',
     welcomeLine2: 'Que Dieu vous bénisse,',
@@ -325,7 +330,7 @@ const EMAIL_LABELS = {
 
 const SUPPORTED_EMAIL_LOCALES = Object.keys(EMAIL_LABELS)
 
-const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date, image, labels = EMAIL_LABELS.en, lang = 'en' }) => {
+const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, prayer, action, author, date, image, furtherReadings = [], labels = EMAIL_LABELS.en, lang = 'en' }) => {
   const safe = (v) => escapeHtml(v)
   const dateLabel = safe(date) || new Date().toLocaleDateString(lang === 'ar' ? 'ar' : lang, { year: 'numeric', month: 'long', day: 'numeric' })
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
@@ -362,6 +367,12 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
           <p style="color: #856404; margin: 0;">${safe(action)}</p>
         </div>
 
+        ${Array.isArray(furtherReadings) && furtherReadings.length > 0 ? `
+        <h3 style="color: #333; margin: 25px 0 15px 0;">${safe(labels.furtherReadings)}</h3>
+        <ul style="color: #555; line-height: 1.7; margin: 0; padding-inline-start: 20px;">
+          ${furtherReadings.map((r) => `<li>${r.url ? `<a href="${safe(r.url)}" style="color: #667eea;">${safe(r.title || r.url)}</a>` : safe(r.title || '')}</li>`).join('')}
+        </ul>` : ''}
+
         <div style="text-align: center; margin: 25px 0;">
           <a href="${apiBaseUrl}/devotional" style="display: inline-block; background: #667eea; color: #ffffff; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-weight: bold;">${safe(labels.viewPage)}</a>
         </div>
@@ -394,6 +405,9 @@ const buildDevotionalEmail = ({ title, scripture, scriptureText, reflection, pra
     `${labels.action}:`,
     action,
     '',
+    ...(Array.isArray(furtherReadings) && furtherReadings.length > 0
+      ? [`${labels.furtherReadings}:`, ...furtherReadings.map((r) => `- ${r.title || r.url}${r.url ? ` (${r.url})` : ''}`), '']
+      : []),
     `${labels.writtenBy} ${author}`,
     '',
     `${labels.viewPage}: ${apiBaseUrl}/devotional`,
@@ -1090,7 +1104,12 @@ app.post('/api/send-devotional', async (req, res) => {
       action: resolveField('action', lang),
       author: resolveField('author', lang),
       date: devotional.date,
-      image: devotional.image
+      image: devotional.image,
+      furtherReadings: Array.isArray(translations?.[lang]?.furtherReadings) && translations[lang].furtherReadings.length > 0
+        ? translations[lang].furtherReadings
+        : (Array.isArray(translations?.en?.furtherReadings) && translations.en.furtherReadings.length > 0
+          ? translations.en.furtherReadings
+          : (Array.isArray(devotional.furtherReadings) ? devotional.furtherReadings : []))
     }
     const { html, text } = buildDevotionalEmail({ ...content, labels, lang })
 

@@ -32,6 +32,14 @@ const Devotional = () => {
     return translations[locale]?.[field] || translations.en?.[field] || fallback
   }
 
+  const getLocalizedReadings = (devotional) => {
+    const locale = getCurrentLocale()
+    const translations = devotional?.translations || {}
+    const localized = translations[locale]?.furtherReadings || translations.en?.furtherReadings
+    if (Array.isArray(localized) && localized.length > 0) return localized
+    return Array.isArray(devotional?.furtherReadings) ? devotional.furtherReadings : []
+  }
+
   // Find devotional for selected date, or show the first one if none matches
   const formatDateKey = (date) => {
     const year = date.getFullYear()
@@ -252,14 +260,14 @@ const Devotional = () => {
               </div>
 
               {/* Further Readings */}
-              {Array.isArray(currentDevotional.furtherReadings) && currentDevotional.furtherReadings.length > 0 && (
+              {getLocalizedReadings(currentDevotional).length > 0 && (
                 <div className="mb-6">
                   <h3 className="text-xl font-bold text-heaven-gold mb-3 flex items-center">
                     <BookOpen className="h-5 w-5 mr-2" />
                     {t('devotional.furtherReadings')}
                   </h3>
                   <ul className="space-y-2">
-                    {currentDevotional.furtherReadings.map((reading, index) => (
+                    {getLocalizedReadings(currentDevotional).map((reading, index) => (
                       <li key={index} className="flex items-start space-x-2 text-gray-300">
                         <span className="text-heaven-gold mt-1">•</span>
                         {reading.url ? (
